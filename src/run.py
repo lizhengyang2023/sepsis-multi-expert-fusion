@@ -14,6 +14,7 @@ import torch
 from data.physionet2019.completion_brits import BritsCompletion
 from data.physionet2019.io import load_patient, read_psv
 from eval.seed_summary import write_seed_aggregate
+from features.columns import SIGNATURE_COLUMNS
 from features.comp_obs_view import build_comp_obs_matrix
 from features.signature import build as build_signature
 from pipeline.benchmark_train import _oof_lgbm, _stack_tree_and_meta, patient_row_folds
@@ -49,12 +50,8 @@ def cohort(paths, hospital, imputer, device, work):
         NATIVE: meta.pop("X_tree"),
         COMPLETION: np.lib.format.open_memmap(work / f"{hospital}_completion.npy", mode="w+",
                                               dtype=np.float32, shape=(rows, 233)),
-    }
-    signature_stores = {
-        "MAP": np.lib.format.open_memmap(work / f"{hospital}_signature_map.npy", mode="w+",
-                                        dtype=np.float32, shape=(rows, 276)),
-        "SaO2/FiO2": np.lib.format.open_memmap(work / f"{hospital}_signature_oxygenation.npy",
-                                            mode="w+", dtype=np.float32, shape=(rows, 276)),
+        SIGNATURE: np.lib.format.open_memmap(work / f"{hospital}_signature_map.npy", mode="w+",
+                                             dtype=np.float32, shape=(rows, 276)),
     }
     comp_coverage = np.empty(rows, dtype=np.float64)
     offset = 0
@@ -64,9 +61,8 @@ def cohort(paths, hospital, imputer, device, work):
         views[COMPLETION][take] = build_comp_obs_matrix(rec, completed, disagree=disagreement)
         comp_coverage[take] = np.asarray(rec.mask, dtype=np.float64).mean(axis=1)
         frame = read_psv(paths[idx])
-        for third, store in signature_stores.items():
-            with np.errstate(invalid="ignore", divide="ignore", over="ignore"):
-                store[take] = build_signature(frame, ("SOFA", "BUN/CR", third))
+        with np.errstate(invalid="ignore", divide="ignore", over="ignore"):
+            views[SIGNATURE][take] = build_signature(frame, SIGNATURE_COLUMNS)
         offset = take.stop
         if (idx + 1) % 1000 == 0:
             print(f"  {hospital}: {idx + 1}/{len(paths)}", flush=True)
@@ -75,7 +71,6 @@ def cohort(paths, hospital, imputer, device, work):
         COMPLETION: comp_coverage,
         SIGNATURE: np.ones(rows),
     }
-    views[SIGNATURE] = signature_stores
     return meta, views
 
 
@@ -84,13 +79,11 @@ def expert_scores(a, b, a_views, b_views, seed, config, threads):
     folds = patient_row_folds(a["patient_id"], a["labels"], n_splits=5, seed=seed)
     ids = np.array([int(pid[1:]) for pid in a["patient_id"]])
     signature_folds, _ = build_row_folds(ids, a["labels"], n_splits=5, seed=seed)
-    third_channel = "MAP" if seed == 3 else "SaO2/FiO2"
     for name in (SIGNATURE, NATIVE, COMPLETION):
         print(f"Training seed {seed}, expert {name}", flush=True)
         train, test = a_views[name], b_views[name]
         selected_folds = folds
         if name == SIGNATURE:
-            train, test = train[third_channel], test[third_channel]
             selected_folds = signature_folds
         a_scores[name], model = _oof_lgbm(
             train, a["delta_u"].astype(np.float32) if name == SIGNATURE else a["delta_u"],

@@ -55,7 +55,7 @@ python src/export_supplementary_results.py paper
 
 ## Historical experiment settings
 
-The archived signature expert used partial SOFA and BUN/creatinine in all runs. Its third signature channel was MAP for seed 3 and SaO2/FiO2 for seeds 11 and 17. The release reproduces that per-seed configuration. The signature folds use the original RandomState shuffle, while the native and completion folds use NumPy's Generator. Both split at patient level and stratify by whether the stay contains a positive label. Hospital-B labels are used for final reporting. Alert thresholds, isotonic calibration and R3 regularization are fitted using hospital-A out-of-fold scores.
+The signature view uses partial SOFA, BUN/creatinine, and MAP, in that order, for all three seeds. The historical version used SaO2/FiO2 as the third channel for seeds 11 and 17. See the [historical implementation](https://github.com/lizhengyang2023/sepsis-multi-expert-fusion/tree/e62d702de8d0d47a70ed4d7cfef60d3194d9e137) for the earlier experiment configuration. The signature folds use the original RandomState shuffle, while the native and completion folds use NumPy's Generator. Both split at patient level and stratify by whether the stay contains a positive label. Hospital-B labels are used for final reporting. Alert thresholds, isotonic calibration and R3 regularization are fitted using hospital-A out-of-fold scores.
 
 The fusion evaluation covers signature alone plus three expert pools crossed with R1, R2 and R3. The output reports the official Normalized Utility, AUROC, average precision and alert-rate measures. The cohort is retrospective. Differences in PyTorch hardware and numerical libraries can affect retrained scores and the selected alert thresholds.
 
