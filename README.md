@@ -47,6 +47,12 @@ python src/reproduce.py --data-root runs/data --threads 4 --run-name paper
 
 Each run writes the learned imputer, feature matrices, per-seed results and evaluation figures under `runs/<run-name>/`. The `aggregate/seed_aggregate.md` and `aggregate/seed_aggregate.json` files contain the two main result tables. Each per-seed `s_primary_eval_matrix.json` also contains the operating thresholds, alert burden, calibration and activation metrics for the supplementary tables. Git ignores the entire `runs/` directory.
 
+After a three-seed run, export the supplementary tables as CSV and LaTeX to `runs/<run-name>/supplementary/`.
+
+~~~sh
+python src/export_supplementary_results.py paper
+~~~
+
 ## Historical experiment settings
 
 The archived signature expert used partial SOFA and BUN/creatinine in all runs. Its third signature channel was MAP for seed 3 and SaO2/FiO2 for seeds 11 and 17. The release reproduces that per-seed configuration. The signature folds use the original RandomState shuffle, while the native and completion folds use NumPy's Generator. Both split at patient level and stratify by whether the stay contains a positive label. Hospital-B labels are used for final reporting. Alert thresholds, isotonic calibration and R3 regularization are fitted using hospital-A out-of-fold scores.
