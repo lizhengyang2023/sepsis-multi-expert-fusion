@@ -10,7 +10,7 @@ Use Python 3.11 in a fresh environment. For the full run, plan for at least 20 G
 python -m venv .venv
 ~~~
 
-Activate with `.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` in Bash. Then install the dependencies.
+Activate with `.\.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` in Bash. Then install the dependencies.
 
 ~~~sh
 python -m pip install -r requirements.txt
